@@ -19,6 +19,8 @@
       --success-bg: #f0fff4;
       --success-border: #2f855a;
       --success-text: #22543d;
+      --info-bg: #eff6ff;
+      --info-border: #93c5fd;
     }
 
     * {
@@ -67,6 +69,23 @@
       margin: 0;
       color: var(--muted);
       font-size: 0.95rem;
+    }
+
+    .aviso-ficticio {
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      color: #1e3a8a;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+
+    .ayuda-campo {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
     }
 
     .pantalla {
@@ -274,24 +293,31 @@
 
     <!-- PANTALLA 2: FORMULARIO -->
     <section id="pantalla-2" class="pantalla" aria-label="Formulario de solicitud">
+      <div class="aviso-ficticio">
+        <strong>Modo de prueba:</strong> utiliza solo datos ficticios (no ingreses información personal real ni contraseñas).
+      </div>
+
       <p><strong>Horario seleccionado:</strong> <span id="texto-horario-elegido">-</span></p>
 
       <div id="error-p2" class="alerta-error" role="alert"></div>
 
       <form id="form-reserva" novalidate>
         <div class="campo">
-          <label for="nombre">Nombre completo (dato ficticio)*</label>
+          <label for="nombre">Nombre completo (ficticio)*</label>
           <input type="text" id="nombre" name="nombre" placeholder="Ej. Carla Mendoza" />
+          <span class="ayuda-campo">Ejemplo ficticio: Carla Mendoza</span>
         </div>
 
         <div class="campo">
-          <label for="fecha">Fecha de uso*</label>
+          <label for="fecha">Fecha de uso (formato AAAA-MM-DD)*</label>
           <input type="date" id="fecha" name="fecha" />
+          <span class="ayuda-campo">Ejemplo: 2026-12-15</span>
         </div>
 
         <div class="campo">
           <label for="correo">Correo de contacto (ficticio)*</label>
           <input type="email" id="correo" name="correo" placeholder="Ej. carla.prueba@ejemplo.com" />
+          <span class="ayuda-campo">Ejemplo ficticio: carla.prueba@ejemplo.com</span>
         </div>
 
         <div class="acciones">
@@ -395,12 +421,12 @@
       const correo = document.getElementById("correo").value.trim();
 
       const faltantes = [];
-      if (!nombre) faltantes.push("nombre completo");
-      if (!fecha) faltantes.push("fecha de uso");
-      if (!correo || !correo.includes("@")) faltantes.push("correo válido");
+      if (!nombre) faltantes.push("nombre ficticio");
+      if (!fecha) faltantes.push("fecha de uso (AAAA-MM-DD)");
+      if (!correo || !correo.includes("@")) faltantes.push("correo ficticio válido (ej. usuario@ejemplo.com)");
 
       if (faltantes.length > 0) {
-        errorP2.textContent = "Revisa y corrige: " + faltantes.join(", ") + ".";
+        errorP2.textContent = "Revisa y corrige los siguientes campos: " + faltantes.join(", ") + ".";
         errorP2.classList.add("visible");
         return;
       }
