@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototipo HCI - Consulta y Solicitud de Reserva</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1b2430;
+      --muted: #4a5568;
+      --primary: #0b5ed7;
+      --primary-hover: #084298;
+      --border: #cbd5e1;
+      --error-bg: #fff5f5;
+      --error-border: #c53030;
+      --error-text: #9b2c2c;
+      --success-bg: #f0fff4;
+      --success-border: #2f855a;
+      --success-text: #22543d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .contenedor {
+      max-width: 640px;
+      margin: 24px auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+
+    .etiqueta-paso {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      margin: 4px 0 6px;
+      font-size: 1.5rem;
+    }
+
+    .subtexto {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .pantalla {
+      display: none;
+    }
+
+    .pantalla.activa {
+      display: block;
+    }
+
+    .lista-horarios {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 16px 0 20px;
+    }
+
+    .opcion-horario {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .opcion-horario:hover {
+      border-color: var(--primary);
+    }
+
+    .opcion-horario.ocupado {
+      opacity: 0.6;
+      background: #f1f5f9;
+      cursor: not-allowed;
+    }
+
+    .opcion-horario input {
+      margin-right: 10px;
+      transform: scale(1.2);
+    }
+
+    .badge {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .badge.libre {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .campo {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="email"] {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+    }
+
+    input:focus,
+    button:focus {
+      outline: 3px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
+    .acciones {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 11px 18px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-primario {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primario:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secundario {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .alerta-error {
+      display: none;
+      background: var(--error-bg);
+      border: 1.5px solid var(--error-border);
+      color: var(--error-text);
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+
+    .alerta-error.visible {
+      display: block;
+    }
+
+    .caja-confirmacion {
+      background: var(--success-bg);
+      border: 1.5px solid var(--success-border);
+      color: var(--success-text);
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+
+    .resumen-lista {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 0;
+    }
+
+    .resumen-lista li {
+      padding: 4px 0;
+    }
+
+    footer {
+      margin-top: 24px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="contenedor">
+    <header>
+      <span class="etiqueta-paso" id="indicador-paso">Pantalla 1 de 3 · Inicio</span>
+      <h1 id="titulo-pantalla">Consulta de Disponibilidad</h1>
+      <p class="subtexto" id="descripcion-pantalla">
+        Selecciona un bloque horario disponible para iniciar tu solicitud de prueba.
+      </p>
+    </header>
+
+    <!-- PANTALLA 1: INICIO -->
+    <section id="pantalla-1" class="pantalla activa" aria-labelledby="titulo-pantalla">
+      <div id="error-p1" class="alerta-error" role="alert">
+        Selecciona un bloque horario disponible antes de continuar.
+      </div>
+
+      <div class="lista-horarios" role="radiogroup" aria-label="Horarios disponibles">
+        <label class="opcion-horario">
+          <span>
+            <input type="radio" name="horario" value="08:00 - 09:00" />
+            08:00 - 09:00
+          </span>
+          <span class="badge libre">Disponible</span>
+        </label>
+
+        <label class="opcion-horario">
+          <span>
+            <input type="radio" name="horario" value="10:00 - 11:00" />
+            10:00 - 11:00
+          </span>
+          <span class="badge libre">Disponible</span>
+        </label>
+
+        <label class="opcion-horario ocupado">
+          <span>
+            <input type="radio" name="horario" value="16:00 - 17:00" disabled />
+            16:00 - 17:00
+          </span>
+          <span class="badge">Ocupado</span>
+        </label>
+      </div>
+
+      <div class="acciones">
+        <button type="button" class="btn-primario" id="btn-ir-formulario">
+          Continuar al formulario
+        </button>
+      </div>
+    </section>
+
+    <!-- PANTALLA 2: FORMULARIO -->
+    <section id="pantalla-2" class="pantalla" aria-label="Formulario de solicitud">
+      <p><strong>Horario seleccionado:</strong> <span id="texto-horario-elegido">-</span></p>
+
+      <div id="error-p2" class="alerta-error" role="alert"></div>
+
+      <form id="form-reserva" novalidate>
+        <div class="campo">
+          <label for="nombre">Nombre completo (dato ficticio)*</label>
+          <input type="text" id="nombre" name="nombre" placeholder="Ej. Carla Mendoza" />
+        </div>
+
+        <div class="campo">
+          <label for="fecha">Fecha de uso*</label>
+          <input type="date" id="fecha" name="fecha" />
+        </div>
+
+        <div class="campo">
+          <label for="correo">Correo de contacto (ficticio)*</label>
+          <input type="email" id="correo" name="correo" placeholder="Ej. carla.prueba@ejemplo.com" />
+        </div>
+
+        <div class="acciones">
+          <button type="button" class="btn-secundario" id="btn-volver-inicio">
+            Volver al inicio
+          </button>
+          <button type="submit" class="btn-primario">
+            Enviar solicitud
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- PANTALLA 3: CONFIRMACIÓN -->
+    <section id="pantalla-3" class="pantalla" aria-label="Confirmación de solicitud">
+      <div class="caja-confirmacion">
+        <strong>Solicitud de prueba registrada correctamente.</strong>
+        <p style="margin: 6px 0 0;">
+          Esta pantalla simula la respuesta del sistema sin almacenar datos reales.
+        </p>
+      </div>
+
+      <ul class="resumen-lista">
+        <li><strong>Código de simulación:</strong> <span id="res-codigo">-</span></li>
+        <li><strong>Nombre:</strong> <span id="res-nombre">-</span></li>
+        <li><strong>Horario:</strong> <span id="res-horario">-</span></li>
+        <li><strong>Fecha:</strong> <span id="res-fecha">-</span></li>
+        <li><strong>Correo:</strong> <span id="res-correo">-</span></li>
+      </ul>
+
+      <div class="acciones">
+        <button type="button" class="btn-primario" id="btn-reiniciar">
+          Volver al inicio
+        </button>
+      </div>
+    </section>
+
+    <footer>
+      Prototipo didáctico de HCI con datos ficticios · Práctica en GitHub Pages.
+    </footer>
+  </main>
+
+  <script>
+    const p1 = document.getElementById("pantalla-1");
+    const p2 = document.getElementById("pantalla-2");
+    const p3 = document.getElementById("pantalla-3");
+
+    const indicadorPaso = document.getElementById("indicador-paso");
+    const tituloPantalla = document.getElementById("titulo-pantalla");
+    const descripcionPantalla = document.getElementById("descripcion-pantalla");
+
+    const errorP1 = document.getElementById("error-p1");
+    const errorP2 = document.getElementById("error-p2");
+    const textoHorarioElegido = document.getElementById("texto-horario-elegido");
+    const formReserva = document.getElementById("form-reserva");
+
+    let horarioSeleccionado = "";
+
+    function mostrarPantalla(numero) {
+      [p1, p2, p3].forEach((sec) => sec.classList.remove("activa"));
+      errorP1.classList.remove("visible");
+      errorP2.classList.remove("visible");
+
+      if (numero === 1) {
+        p1.classList.add("activa");
+        indicadorPaso.textContent = "Pantalla 1 de 3 · Inicio";
+        tituloPantalla.textContent = "Consulta de Disponibilidad";
+        descripcionPantalla.textContent = "Selecciona un bloque horario disponible para iniciar tu solicitud de prueba.";
+      } else if (numero === 2) {
+        p2.classList.add("activa");
+        indicadorPaso.textContent = "Pantalla 2 de 3 · Formulario";
+        tituloPantalla.textContent = "Datos de Solicitud";
+        descripcionPantalla.textContent = "Completa los campos requeridos con información ficticia.";
+      } else if (numero === 3) {
+        p3.classList.add("activa");
+        indicadorPaso.textContent = "Pantalla 3 de 3 · Confirmación";
+        tituloPantalla.textContent = "Solicitud Recibida";
+        descripcionPantalla.textContent = "Revisa el resumen de tu simulación o regresa al inicio.";
+      }
+    }
+
+    document.getElementById("btn-ir-formulario").addEventListener("click", () => {
+      const elegido = document.querySelector('input[name="horario"]:checked');
+      if (!elegido) {
+        errorP1.classList.add("visible");
+        return;
+      }
+      horarioSeleccionado = elegido.value;
+      textoHorarioElegido.textContent = horarioSeleccionado;
+      mostrarPantalla(2);
+    });
+
+    document.getElementById("btn-volver-inicio").addEventListener("click", () => {
+      mostrarPantalla(1);
+    });
+
+    formReserva.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nombre = document.getElementById("nombre").value.trim();
+      const fecha = document.getElementById("fecha").value.trim();
+      const correo = document.getElementById("correo").value.trim();
+
+      const faltantes = [];
+      if (!nombre) faltantes.push("nombre completo");
+      if (!fecha) faltantes.push("fecha de uso");
+      if (!correo || !correo.includes("@")) faltantes.push("correo válido");
+
+      if (faltantes.length > 0) {
+        errorP2.textContent = "Revisa y corrige: " + faltantes.join(", ") + ".";
+        errorP2.classList.add("visible");
+        return;
+      }
+
+      document.getElementById("res-codigo").textContent = "SIM-" + Math.floor(1000 + Math.random() * 9000);
+      document.getElementById("res-nombre").textContent = nombre;
+      document.getElementById("res-horario").textContent = horarioSeleccionado;
+      document.getElementById("res-fecha").textContent = fecha;
+      document.getElementById("res-correo").textContent = correo;
+
+      mostrarPantalla(3);
+    });
+
+    document.getElementById("btn-reiniciar").addEventListener("click", () => {
+      formReserva.reset();
+      document.querySelectorAll('input[name="horario"]').forEach((r) => {
+        r.checked = false;
+      });
+      horarioSeleccionado = "";
+      mostrarPantalla(1);
+    });
+  </script>
+</body>
+</html>
